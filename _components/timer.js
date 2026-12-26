@@ -1,12 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTimeTracker } from "../_hooks/use-time-tracker";
+import { getClients } from "../_actions/get-clients";
 import { DataManager } from "./data-manager";
 import { DarkModeToggle } from "./dark-mode-toggle";
 
 export const Timer = () => {
   const [projectName, setProjectName] = useState("");
+  const [clientName, setClientName] = useState("");
+  const [clients, setClients] = useState([]);
+  const [isLoadingClients, setIsLoadingClients] = useState(true);
+  const [clientsError, setClientsError] = useState(null);
   const {
     isDBReady,
     currentTimer,
@@ -22,7 +27,26 @@ export const Timer = () => {
   } = useTimeTracker();
   const [editingId, setEditingId] = useState(null);
   const [editProjectName, setEditProjectName] = useState("");
+  const [editClientName, setEditClientName] = useState("");
   const [entryToDelete, setEntryToDelete] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    getClients().then((result) => {
+      if (!isMounted) return;
+      if (result.success) {
+        setClients(result.clients);
+        setClientsError(null);
+      } else {
+        setClientsError(result.error || "Failed to load clients.");
+      }
+      setIsLoadingClients(false);
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   if (!isDBReady) return <div className="text-gray-900 dark:text-gray-100">Loading database...</div>;
 
@@ -36,6 +60,7 @@ export const Timer = () => {
   const handleStopTimer = async () => {
     await stopTimer();
     setProjectName("");
+    setClientName("");
   };
 
   const handleDataCleared = () => {
@@ -54,27 +79,53 @@ export const Timer = () => {
   };
 
   return (
-    <div className="p-4 max-w-md mx-auto">
+    <div className="p-4 max-w-lg mx-auto">
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Time Tracker</h1>
         <DarkModeToggle />
       </div>
 
       <div className="mb-4">
-        <input
-          type="text"
-          value={projectName}
-          onChange={(e) => setProjectName(e.target.value)}
-          placeholder="Project name"
-          className="border border-gray-300 dark:border-gray-600 p-2 w-full bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400"
-          disabled={!!currentTimer}
-        />
+        <div className="flex gap-2">
+          <select
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+            aria-label="Client Name"
+            className="border border-gray-300 dark:border-gray-600 p-2 flex-1 min-w-0 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+            disabled={!!currentTimer || isLoadingClients}
+          >
+            <option value="">
+              {isLoadingClients ? "Loading clients..." : "Client Name"}
+            </option>
+            {clients.map((client) => (
+              <option key={client} value={client}>
+                {client}
+              </option>
+            ))}
+          </select>
+          <input
+            type="text"
+            value={projectName}
+            onChange={(e) => setProjectName(e.target.value)}
+            placeholder="Description"
+            className="border border-gray-300 dark:border-gray-600 p-2 flex-1 min-w-0 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400"
+            disabled={!!currentTimer}
+          />
+        </div>
+        {clientsError && (
+          <p className="text-sm text-red-500 dark:text-red-400 mt-1">
+            {clientsError}
+          </p>
+        )}
       </div>
 
       <div className="mb-4">
         {currentTimer ? (
           <>
-            <p className="text-gray-900 dark:text-gray-100">Tracking: {currentTimer.project}</p>
+            <p className="text-gray-900 dark:text-gray-100">
+              Tracking: {currentTimer.client ? `${currentTimer.client} - ` : ""}
+              {currentTimer.project}
+            </p>
             <button
               onClick={handleStopTimer}
               className="bg-red-500 hover:bg-red-600 text-white p-2 rounded transition-colors"
@@ -84,7 +135,7 @@ export const Timer = () => {
           </>
         ) : (
           <button
-            onClick={() => startTimer(projectName)}
+            onClick={() => startTimer(projectName, clientName)}
             disabled={!projectName.trim()}
             className="bg-blue-500 hover:bg-blue-600 text-white p-2 rounded disabled:opacity-50 transition-colors"
           >
@@ -99,14 +150,30 @@ export const Timer = () => {
           {entries.map((entry) => (
             <li key={entry.id} className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 p-2 flex justify-between rounded">
               {editingId === entry.id ? (
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <div className="mb-2">
-                    <input
-                      type="text"
-                      value={editProjectName}
-                      onChange={(e) => setEditProjectName(e.target.value)}
-                      className="border border-gray-300 dark:border-gray-600 p-1 w-full mb-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                    />
+                    <div className="flex gap-2 mb-2">
+                      <select
+                        value={editClientName}
+                        onChange={(e) => setEditClientName(e.target.value)}
+                        aria-label="Client Name"
+                        className="border border-gray-300 dark:border-gray-600 p-1 flex-1 min-w-0 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      >
+                        <option value="">Client Name</option>
+                        {clients.map((client) => (
+                          <option key={client} value={client}>
+                            {client}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        value={editProjectName}
+                        onChange={(e) => setEditProjectName(e.target.value)}
+                        placeholder="Description"
+                        className="border border-gray-300 dark:border-gray-600 p-1 flex-1 min-w-0 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                      />
+                    </div>
                     <div className="flex items-center">
                       <label className="mr-2 text-gray-900 dark:text-gray-100">Duration (minutes):</label>
                       <input
@@ -128,7 +195,10 @@ export const Timer = () => {
                   <div className="flex gap-2">
                     <button
                       onClick={() => {
-                        editEntry(entry.id, { project: editProjectName });
+                        editEntry(entry.id, {
+                          project: editProjectName,
+                          client: editClientName,
+                        });
                         setEditingId(null);
                       }}
                       className="bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded text-sm transition-colors"
@@ -146,7 +216,10 @@ export const Timer = () => {
               ) : (
                 <>
                   <div>
-                    <p className="text-gray-900 dark:text-gray-100">{entry.project}</p>
+                    <p className="text-gray-900 dark:text-gray-100">
+                      {entry.client ? `${entry.client} - ` : ""}
+                      {entry.project}
+                    </p>
                     <p className="text-sm text-gray-500 dark:text-gray-400">
                       {new Date(entry.startTime).toLocaleString()} -{" "}
                       {entry.endTime
@@ -162,6 +235,7 @@ export const Timer = () => {
                       onClick={() => {
                         setEditingId(entry.id);
                         setEditProjectName(entry.project);
+                        setEditClientName(entry.client || "");
                       }}
                       className="text-blue-500 dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-300 mr-2 transition-colors"
                     >

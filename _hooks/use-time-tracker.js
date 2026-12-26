@@ -69,13 +69,14 @@ export const useTimeTracker = () => {
     setEntries(sortedEntries);
   };
 
-  const startTimer = async (project) => {
+  const startTimer = async (project, client = "") => {
     if (currentTimer) {
       await stopTimer();
     }
 
     const newEntry = {
       project,
+      client,
       duration: 0,
       startTime: new Date().toISOString(),
       endTime: null,

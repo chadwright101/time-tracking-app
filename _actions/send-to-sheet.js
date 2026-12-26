@@ -1,5 +1,12 @@
 "use server";
 
+const formatDateStamp = (date) => {
+  const day = date.getDate();
+  const month = date.toLocaleString("en-US", { month: "short" });
+  const year = String(date.getFullYear()).slice(-2);
+  return `${day} ${month} '${year}`;
+};
+
 export const exportData = async (timeEntries) => {
   try {
     if (!timeEntries || timeEntries.length === 0) {
@@ -11,16 +18,24 @@ export const exportData = async (timeEntries) => {
       return { success: false, error: "Missing GOOGLE_APPS_SCRIPT_URL." };
     }
 
-    const sortedEntries = [...timeEntries].sort(
-      (a, b) => new Date(b.startTime) - new Date(a.startTime)
-    );
+    const sortedEntries = [...timeEntries].sort((a, b) => {
+      const clientCompare = (a.client ?? "").localeCompare(b.client ?? "", undefined, {
+        sensitivity: "base",
+      });
+      if (clientCompare !== 0) return clientCompare;
+      return new Date(b.startTime) - new Date(a.startTime);
+    });
 
-    const headers = ["Date", "Project", "Duration"];
-    const rows = sortedEntries.map((entry) => [
+    const headers = ["Client", "Date", "Description", "Duration"];
+    const dateStampRow = [formatDateStamp(new Date()), "", "", ""];
+    const dataRows = sortedEntries.map((entry) => [
+      entry.client ?? "",
       entry.startTime ?? "",
       entry.project ?? "",
       entry.duration ?? "",
     ]);
+    const spacerRow = ["", "", "", ""];
+    const rows = [dateStampRow, ...dataRows, spacerRow];
 
     const response = await fetch(scriptUrl, {
       method: "POST",
