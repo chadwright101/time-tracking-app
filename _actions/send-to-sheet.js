@@ -35,15 +35,35 @@ export const exportData = async (timeEntries) => {
       entry.duration ?? "",
     ]);
     const spacerRow = ["", "", "", ""];
-    const rows = [dateStampRow, ...dataRows, spacerRow];
+    const rows = [spacerRow, dateStampRow, ...dataRows];
+
+    const clientMinutesMap = new Map();
+    for (const entry of sortedEntries) {
+      const client = String(entry.client ?? "").trim();
+      const minutes = Number(entry.duration) || 0;
+      if (!client || minutes <= 0) continue;
+
+      const key = client.toLowerCase();
+      if (clientMinutesMap.has(key)) {
+        clientMinutesMap.get(key).minutes += minutes;
+      } else {
+        clientMinutesMap.set(key, { client, minutes });
+      }
+    }
+
+    const monthlyEarningsUpdates = Array.from(clientMinutesMap.values());
 
     const response = await fetch(scriptUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        sheetName: "TimeEntries",
+        sheetName: "Time Tracking",
         headers,
         rows,
+        monthlyEarnings: {
+          sheetName: "Monthly Earnings",
+          updates: monthlyEarningsUpdates,
+        },
       }),
       redirect: "follow",
     });

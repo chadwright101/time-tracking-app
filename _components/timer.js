@@ -5,6 +5,7 @@ import { useTimeTracker } from "../_hooks/use-time-tracker";
 import { getClients } from "../_actions/get-clients";
 import { DataManager } from "./data-manager";
 import { DarkModeToggle } from "./dark-mode-toggle";
+import { ClientSelect } from "./client-select";
 
 export const Timer = () => {
   const [projectName, setProjectName] = useState("");
@@ -63,6 +64,17 @@ export const Timer = () => {
     setClientName("");
   };
 
+  const handleClientAdded = (newClient) => {
+    setClients((prev) => {
+      const exists = prev.some(
+        (client) => client.toLowerCase() === newClient.toLowerCase()
+      );
+      if (exists) return prev;
+      return [...prev, newClient].sort((a, b) => a.localeCompare(b));
+    });
+    setClientName(newClient);
+  };
+
   const handleDataCleared = () => {
     refreshEntries();
   };
@@ -87,22 +99,14 @@ export const Timer = () => {
 
       <div className="mb-4">
         <div className="flex gap-2">
-          <select
+          <ClientSelect
+            clients={clients}
             value={clientName}
-            onChange={(e) => setClientName(e.target.value)}
-            aria-label="Client Name"
-            className="border border-gray-300 dark:border-gray-600 p-2 flex-1 min-w-0 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-            disabled={!!currentTimer || isLoadingClients}
-          >
-            <option value="">
-              {isLoadingClients ? "Loading clients..." : "Client Name"}
-            </option>
-            {clients.map((client) => (
-              <option key={client} value={client}>
-                {client}
-              </option>
-            ))}
-          </select>
+            onChange={setClientName}
+            disabled={!!currentTimer}
+            isLoading={isLoadingClients}
+            onClientAdded={handleClientAdded}
+          />
           <input
             type="text"
             value={projectName}

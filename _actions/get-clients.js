@@ -42,6 +42,7 @@ export const getClients = async () => {
       const name = String(value ?? "").trim();
       if (!name || MONTH_YEAR_REGEX.test(name)) continue;
       const key = name.toLowerCase();
+      if (key === "client (ongoing)") continue;
       if (!seen.has(key)) {
         seen.add(key);
         clients.push(name);
