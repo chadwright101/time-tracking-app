@@ -15,7 +15,7 @@ This is a Next.js 15 PWA (Progressive Web App) time tracking application that us
 
 - **Next.js App Router** with React 19
 - **IndexedDB** for client-side data persistence via custom service layer
-- **Server Actions** for email functionality
+- **Server Actions** for Google Sheets export
 - **TailwindCSS** for styling with dark mode support
 - **PWA capabilities** with service worker and manifest
 
@@ -25,7 +25,7 @@ This is a Next.js 15 PWA (Progressive Web App) time tracking application that us
 - `_components/` - React components (Timer, DataManager, DarkModeToggle)
 - `_hooks/` - Custom React hooks (useTimeTracker, useDarkMode)
 - `_lib/` - Utility services (idb-service for IndexedDB operations)
-- `_actions/` - Next.js Server Actions (email functionality)
+- `_actions/` - Next.js Server Actions (Google Sheets export)
 
 ### Data Flow
 
@@ -41,12 +41,12 @@ This is a Next.js 15 PWA (Progressive Web App) time tracking application that us
 - Most recent entries display at top (sorted by startTime descending)
 - Entries can be edited inline (project name and duration)
 
-### Email Export Feature
+### Google Sheets Export Feature
 
-- Uses Server Actions to generate Excel files from time entries
-- Requires SMTP environment variables: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SEND_TO`
-- Automatically clears data after successful email send
-- Excel export uses XLSX library to create `.xlsx` files
+- Uses a Server Action (`_actions/send-to-sheet.js`) to POST time entries to a Google Apps Script Web App
+- Targets the `TimeEntries` sheet tab and inserts the newest entries at the top (row 2, below headers)
+- Requires `GOOGLE_APPS_SCRIPT_URL` environment variable
+- Automatically clears IndexedDB data after a successful submission
 
 ### Dark Mode
 

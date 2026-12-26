@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { exportData as exportDataAction } from "../_actions/send-email";
+import { exportData as exportDataAction } from "../_actions/send-to-sheet";
 import { getAllTimeEntries, clearAllData } from "../_lib/idb-service";
 import { Spinner } from "./spinner";
 
@@ -29,17 +29,17 @@ export const DataManager = ({ onDataCleared }) => {
         setActionStatus({
           type: "export",
           status: "success",
-          message: "Email sent successfully and data cleared!",
+          message: "Data sent to Google Sheets and cleared!",
         });
       } else {
         setActionStatus({
           type: "export",
           status: "error",
-          message: result.error || "Failed to send email.",
+          message: result.error || "Failed to send data to Google Sheets.",
         });
       }
     } catch (error) {
-      console.error("Error sending email:", error);
+      console.error("Error sending data to Google Sheets:", error);
       setActionStatus({
         type: "export",
         status: "error",
@@ -64,10 +64,10 @@ export const DataManager = ({ onDataCleared }) => {
             className="bg-green-600 hover:bg-green-700 disabled:bg-green-400 disabled:cursor-not-allowed text-white px-3 py-1 rounded transition-colors flex items-center gap-2"
           >
             {isExporting && <Spinner size="4" />}
-            {isExporting ? "Sending..." : "Send Data via Email"}
+            {isExporting ? "Sending..." : "Send Data to Google Sheet"}
           </button>
           <span className="text-sm text-gray-600 dark:text-gray-300">
-            Send all time entries as Excel via email
+            Send all time entries to Google Sheets (newest on top)
           </span>
         </div>
 
