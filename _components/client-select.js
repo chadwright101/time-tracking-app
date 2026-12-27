@@ -13,17 +13,20 @@ export const ClientSelect = ({
   cssClasses = "",
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newClientName, setNewClientName] = useState("");
   const [addError, setAddError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const containerRef = useRef(null);
   const inputRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (containerRef.current && !containerRef.current.contains(event.target)) {
         setIsOpen(false);
+        setSearchQuery("");
         setIsAddingNew(false);
         setNewClientName("");
         setAddError(null);
@@ -42,11 +45,59 @@ export const ClientSelect = ({
 
   const isDisabled = disabled || isLoading;
 
+  const filteredClients = clients.filter((client) =>
+    client.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
+
   const closeMenu = () => {
     setIsOpen(false);
+    setSearchQuery("");
     setIsAddingNew(false);
     setNewClientName("");
     setAddError(null);
+  };
+
+  const handleToggle = () => {
+    if (isDisabled) return;
+    if (isOpen) {
+      closeMenu();
+    } else {
+      setIsOpen(true);
+      setSearchQuery("");
+      searchInputRef.current?.focus();
+    }
+  };
+
+  const handleSearchFocus = () => {
+    if (isDisabled) return;
+    if (!isOpen) {
+      setIsOpen(true);
+      setSearchQuery("");
+    }
+  };
+
+  const handleSearchChange = (event) => {
+    setSearchQuery(event.target.value);
+    if (!isOpen) {
+      setIsOpen(true);
+    }
+  };
+
+  const handleSearchKeyDown = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeMenu();
+      searchInputRef.current?.blur();
+    } else if (
+      event.key === "Enter" &&
+      isOpen &&
+      searchQuery.trim() &&
+      filteredClients.length > 0
+    ) {
+      event.preventDefault();
+      handleSelect(filteredClients[0]);
+      searchInputRef.current?.blur();
+    }
   };
 
   const handleSelect = (client) => {
@@ -106,25 +157,40 @@ export const ClientSelect = ({
     }
   };
 
-  const displayLabel = isLoading
+  const placeholder = isLoading
     ? "Loading clients..."
     : value || "Client Name";
 
   return (
     <div ref={containerRef} className={`relative flex-1 min-w-0 ${cssClasses}`}>
-      <button
-        type="button"
-        onClick={() => !isDisabled && setIsOpen((prev) => !prev)}
-        disabled={isDisabled}
-        aria-label="Client Name"
-        aria-expanded={isOpen}
-        className="w-full border border-gray-300 dark:border-gray-600 p-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 flex items-center justify-between text-left disabled:opacity-50"
+      <div
+        className={`w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 flex items-center ${
+          isDisabled ? "opacity-50" : ""
+        }`}
       >
-        <span className="truncate">{displayLabel}</span>
-        <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
+        <input
+          ref={searchInputRef}
+          type="text"
+          value={isOpen ? searchQuery : value}
+          onFocus={handleSearchFocus}
+          onChange={handleSearchChange}
+          onKeyDown={handleSearchKeyDown}
+          disabled={isDisabled}
+          placeholder={placeholder}
+          aria-label="Client Name"
+          aria-expanded={isOpen}
+          className="flex-1 min-w-0 p-2 bg-transparent text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none truncate"
+        />
+        <button
+          type="button"
+          onClick={handleToggle}
+          disabled={isDisabled}
+          aria-label="Toggle client list"
+          className="px-2 py-2 text-xs text-gray-500 dark:text-gray-400 cursor-pointer disabled:cursor-default"
+        >
           {isOpen ? "▲" : "▼"}
-        </span>
-      </button>
+        </button>
+      </div>
 
       {isOpen && (
         <div className="absolute left-0 right-0 mt-1 z-20 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 shadow-lg rounded">
@@ -169,27 +235,35 @@ export const ClientSelect = ({
             </div>
           ) : (
             <div className="max-h-60 overflow-y-auto">
-              <button
-                type="button"
-                onClick={() => handleSelect("")}
-                className="w-full text-left px-3 py-2 text-sm text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-              >
-                Client Name
-              </button>
-              {clients.map((client) => (
+              {!searchQuery.trim() && (
                 <button
-                  key={client}
                   type="button"
-                  onClick={() => handleSelect(client)}
-                  className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                    value === client
-                      ? "bg-blue-50 dark:bg-gray-700 font-medium text-blue-600 dark:text-blue-300"
-                      : "text-gray-900 dark:text-gray-100"
-                  }`}
+                  onClick={() => handleSelect("")}
+                  className="w-full text-left px-3 py-2 text-sm text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
                 >
-                  {client}
+                  Client Name
                 </button>
-              ))}
+              )}
+              {filteredClients.length > 0 ? (
+                filteredClients.map((client) => (
+                  <button
+                    key={client}
+                    type="button"
+                    onClick={() => handleSelect(client)}
+                    className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                      value === client
+                        ? "bg-blue-50 dark:bg-gray-700 font-medium text-blue-600 dark:text-blue-300"
+                        : "text-gray-900 dark:text-gray-100"
+                    }`}
+                  >
+                    {client}
+                  </button>
+                ))
+              ) : (
+                <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                  No matching clients
+                </p>
+              )}
               <div className="border-t border-gray-200 dark:border-gray-600">
                 <button
                   type="button"
